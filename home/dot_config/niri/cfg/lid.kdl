@@ -1,0 +1,5 @@
+// Lid is ignored by logind; niri handles it (see ~/.local/bin/lid-close).
+switch-events {
+    lid-close { spawn "sh" "-c" "exec ~/.local/bin/lid-close"; }
+    lid-open { spawn "niri" "msg" "action" "power-on-monitors"; }
+}

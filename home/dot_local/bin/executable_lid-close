@@ -1,0 +1,19 @@
+#!/bin/sh
+# Lid closed: lock, blank the panel, suspend after 10 min if still closed with no external monitor.
+DELAY=600
+lid_closed() { grep -q closed /proc/acpi/button/lid/*/state; }
+has_external() { niri msg outputs | grep '^Output' | grep -vq '(eDP'; }
+
+for p in $(pgrep -f "lid-close$"); do [ "$p" != $$ ] && kill "$p"; done 2>/dev/null  # drop an older waiter
+noctalia msg session lock
+sleep 1
+# With an external monitor niri already turns the laptop panel off; don't blank the external.
+has_external || niri msg action power-off-monitors
+
+waited=0
+while [ $waited -lt $DELAY ]; do
+    sleep 10; waited=$((waited + 10))
+    lid_closed || exit 0
+    has_external && waited=0   # docked: never suspend
+done
+lid_closed && ! has_external && systemctl suspend

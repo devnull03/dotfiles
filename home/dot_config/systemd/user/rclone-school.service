@@ -11,9 +11,9 @@ ExecStart=/usr/bin/rclone mount gdrive: %h/School \
   --drive-root-folder-id 1BAYjJlA4hkIxgeFqEN44SBcoJ0y9LAS1 \
   --vfs-cache-mode full \
   --vfs-cache-max-age 720h \
-  --dir-cache-time 5m \
+  --dir-cache-time 1000h \
   --poll-interval 1m
-ExecStop=/usr/bin/fusermount3 -u %h/School
+ExecStop=/usr/bin/fusermount3 -uz %h/School
 Restart=on-failure
 RestartSec=10
 
