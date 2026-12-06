@@ -34,6 +34,7 @@ alias reload-zsh='source ~/.zshrc'
 alias ohmyzsh='$EDITOR "$ZSH"'
 alias cls='clear && ls'
 alias wm=workmux
+alias eac='sudo eac-setup boot'
 
 [[ -s "$HOME/.bun/_bun" ]] && source "$HOME/.bun/_bun"
 if (( $+commands[uv] )); then
