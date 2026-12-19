@@ -1,0 +1,11 @@
+[Unit]
+Description=GlobalShortcuts portal backend reading /dev/input (for niri)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.evdev
+ExecStart=%h/.local/bin/evdev-shortcuts-portal
+Restart=on-failure
+Slice=session.slice

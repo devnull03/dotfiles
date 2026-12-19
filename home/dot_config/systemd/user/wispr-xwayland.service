@@ -1,0 +1,13 @@
+[Unit]
+Description=Software-rendered XWayland for Wispr Flow (display :12)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=notify
+NotifyAccess=all
+Environment=PATH=%h/.local/libexec/wispr-xwayland:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/xwayland-satellite :12
+Restart=on-failure
+RestartSec=2
+Slice=session.slice

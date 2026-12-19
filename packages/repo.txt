@@ -47,3 +47,10 @@ poppler
 libarchive
 gvfs
 xdg-terminal-exec
+
+# Wispr Flow (upstream AppImage): own XWayland, shortcuts portal, pasting.
+xwayland-satellite
+python-dbus
+python-gobject
+wtype
+spotify-launcher

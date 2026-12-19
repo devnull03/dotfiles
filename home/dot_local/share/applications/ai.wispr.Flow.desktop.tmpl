@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Wispr Flow
+Comment=Voice dictation
+Exec={{ .chezmoi.homeDir }}/.local/bin/wispr-flow-launch %u
+TryExec={{ .chezmoi.homeDir }}/.local/share/wispr-flow/WisprFlow.AppImage
+Icon={{ .chezmoi.homeDir }}/.local/share/icons/hicolor/512x512/apps/wispr-flow.png
+StartupWMClass=wispr-flow
+MimeType=x-scheme-handler/wispr-flow;
+Terminal=false
+Categories=Utility;
+Actions=quit;
+
+[Desktop Action quit]
+Name=Quit Wispr Flow
+Exec={{ .chezmoi.homeDir }}/.local/bin/wispr-flow-launch --quit-app

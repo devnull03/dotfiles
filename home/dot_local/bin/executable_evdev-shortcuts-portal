@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Minimal org.freedesktop.impl.portal.GlobalShortcuts backend for niri.
+
+Reads keyboards straight from /dev/input (user must be in the 'input' group),
+approves every BindShortcuts request, and emits Activated/Deactivated on
+press/release so apps get real hold-to-talk. Does not grab: the compositor
+still sees the keys too.
+"""
+import fcntl, glob, os, re, struct, sys, time
+import dbus, dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+BUS_NAME = "org.freedesktop.impl.portal.desktop.evdev"
+OBJ_PATH = "/org/freedesktop/portal/desktop"
+IFACE = "org.freedesktop.impl.portal.GlobalShortcuts"
+SESSION_IFACE = "org.freedesktop.impl.portal.Session"
+
+def log(*a):
+    print(*a, flush=True)
+
+# ---- key name table from the kernel headers --------------------------------
+KEYS = {}
+try:
+    for line in open("/usr/include/linux/input-event-codes.h"):
+        m = re.match(r"#define\s+KEY_([A-Z0-9_]+)\s+(0x[0-9a-fA-F]+|\d+)", line)
+        if m:
+            KEYS.setdefault(m.group(1).replace("_", ""), int(m.group(2), 0))
+except OSError:
+    pass
+
+MODS = {"CTRL": (29, 97), "SHIFT": (42, 54), "ALT": (56, 100), "LOGO": (125, 126)}
+MOD_ALIASES = {"CTRL": "CTRL", "CONTROL": "CTRL", "PRIMARY": "CTRL", "SHIFT": "SHIFT",
+               "ALT": "ALT", "MOD1": "ALT", "LOGO": "LOGO", "SUPER": "LOGO", "META": "LOGO",
+               "MOD4": "LOGO", "WIN": "LOGO"}
+ALIASES = {"ESCAPE": "ESC", "RETURN": "ENTER", "PRIOR": "PAGEUP", "NEXT": "PAGEDOWN",
+           "PERIOD": "DOT", "BRACKETLEFT": "LEFTBRACE", "BRACKETRIGHT": "RIGHTBRACE",
+           "CONTROLL": "LEFTCTRL", "CONTROLR": "RIGHTCTRL", "SHIFTL": "LEFTSHIFT",
+           "SHIFTR": "RIGHTSHIFT", "ALTL": "LEFTALT", "ALTR": "RIGHTALT", "SUPERL": "LEFTMETA",
+           "SUPERR": "RIGHTMETA", "METAL": "LEFTMETA", "METAR": "RIGHTMETA",
+           "ISOLEVEL3SHIFT": "RIGHTALT", "PRINT": "SYSRQ", "RETURNKEY": "ENTER",
+           "KPENTER": "KPENTER", "BACKSPACE": "BACKSPACE", "DEL": "DELETE"}
+SINGLE_MOD_KEYS = {"LEFTCTRL": "CTRL", "RIGHTCTRL": "CTRL", "LEFTSHIFT": "SHIFT",
+                   "RIGHTSHIFT": "SHIFT", "LEFTALT": "ALT", "RIGHTALT": "ALT",
+                   "LEFTMETA": "LOGO", "RIGHTMETA": "LOGO"}
+
+def parse_trigger(trig):
+    """'CTRL+SHIFT+space' / '<Control><Shift>space' / 'Caps_Lock' -> (mods, key)"""
+    if not trig:
+        return None
+    t = trig.strip()
+    parts = re.findall(r"<([^>]+)>", t)
+    rest = re.sub(r"<[^>]+>", "", t)
+    parts += [p for p in re.split(r"\+", rest) if p]
+    mods, key = set(), None
+    for p in parts:
+        n = re.sub(r"[^A-Z0-9]", "", p.upper())
+        if n in MOD_ALIASES:
+            mods.add(MOD_ALIASES[n]); continue
+        n = ALIASES.get(n, n)
+        if n in SINGLE_MOD_KEYS and key is None and p is parts[-1] and mods:
+            pass
+        if n in KEYS:
+            key = KEYS[n]
+        else:
+            log("unknown key name in trigger", repr(trig), repr(p))
+            return None
+    if key is None:
+        if not mods:
+            return None
+        # modifier-only shortcut: last modifier acts as the key
+        m = sorted(mods)[-1]
+        mods.discard(m)
+        return (frozenset(mods), MODS[m])
+    # if the key itself is a modifier key, don't require it as a modifier too
+    return (frozenset(mods), (key,))
+
+def describe(spec):
+    if not spec:
+        return "unassigned"
+    mods, keys = spec
+    names = {v: k for k, v in KEYS.items()}
+    return "+".join(sorted(m.title() for m in mods) + [names.get(keys[0], str(keys[0])).title()])
+
+# ---- portal objects ---------------------------------------------------------
+class Session(dbus.service.Object):
+    def __init__(self, portal, path, app_id):
+        super().__init__(portal.conn, path)
+        self.portal, self.path, self.app_id = portal, path, app_id
+        self.shortcuts = {}  # id -> (spec, description)
+        self.active = set()
+
+    @dbus.service.method(SESSION_IFACE, in_signature="", out_signature="")
+    def Close(self):
+        self.close()
+
+    @dbus.service.signal(SESSION_IFACE, signature="a{sv}")
+    def Closed(self, details):
+        pass
+
+    def close(self):
+        log("session closed", self.path)
+        self.portal.sessions.pop(self.path, None)
+        try:
+            self.remove_from_connection()
+        except Exception:
+            pass
+
+class Portal(dbus.service.Object):
+    def __init__(self, conn):
+        super().__init__(conn, OBJ_PATH)
+        self.conn = conn
+        self.sessions = {}
+
+    @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="ss", out_signature="v")
+    def Get(self, iface, prop):
+        if prop == "version":
+            return dbus.UInt32(2)
+        raise dbus.exceptions.DBusException("no such property")
+
+    @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, iface):
+        return {"version": dbus.UInt32(2)}
+
+    @dbus.service.method(IFACE, in_signature="oosa{sv}", out_signature="ua{sv}")
+    def CreateSession(self, handle, session_handle, app_id, options):
+        log("CreateSession", app_id, session_handle)
+        self.sessions[str(session_handle)] = Session(self, str(session_handle), str(app_id))
+        return dbus.UInt32(0), dbus.Dictionary({"session_handle": dbus.String(session_handle)}, signature="sv")
+
+    def _result(self, s):
+        arr = dbus.Array([], signature="(sa{sv})")
+        for sid, (spec, desc) in s.shortcuts.items():
+            arr.append(dbus.Struct((sid, dbus.Dictionary({
+                "description": dbus.String(desc),
+                "trigger_description": dbus.String(describe(spec)),
+            }, signature="sv"))))
+        return arr
+
+    @dbus.service.method(IFACE, in_signature="ooa(sa{sv})sa{sv}", out_signature="ua{sv}")
+    def BindShortcuts(self, handle, session_handle, shortcuts, parent_window, options):
+        s = self.sessions.get(str(session_handle))
+        if s is None:
+            return dbus.UInt32(2), dbus.Dictionary({}, signature="sv")
+        s.shortcuts.clear()
+        for sid, opts in shortcuts:
+            trig = str(opts.get("preferred_trigger", ""))
+            spec = parse_trigger(trig)
+            s.shortcuts[str(sid)] = (spec, str(opts.get("description", sid)))
+            log("bind", s.app_id, sid, repr(trig), "->", describe(spec))
+        res = self._result(s)
+        self.ShortcutsChanged(session_handle, res)
+        return dbus.UInt32(0), dbus.Dictionary({"shortcuts": res}, signature="sv")
+
+    @dbus.service.method(IFACE, in_signature="oo", out_signature="ua{sv}")
+    def ListShortcuts(self, handle, session_handle):
+        s = self.sessions.get(str(session_handle))
+        if s is None:
+            return dbus.UInt32(2), dbus.Dictionary({}, signature="sv")
+        return dbus.UInt32(0), dbus.Dictionary({"shortcuts": self._result(s)}, signature="sv")
+
+    @dbus.service.method(IFACE, in_signature="osa{sv}", out_signature="")
+    def ConfigureShortcuts(self, session_handle, parent_window, options):
+        log("ConfigureShortcuts requested (no UI; change the shortcut in the app)")
+
+    @dbus.service.signal(IFACE, signature="osta{sv}")
+    def Activated(self, session_handle, shortcut_id, timestamp, options):
+        pass
+
+    @dbus.service.signal(IFACE, signature="osta{sv}")
+    def Deactivated(self, session_handle, shortcut_id, timestamp, options):
+        pass
+
+    @dbus.service.signal(IFACE, signature="oa(sa{sv})")
+    def ShortcutsChanged(self, session_handle, shortcuts):
+        pass
+
+    # ---- key handling ----
+    def on_key(self, code, value, pressed):
+        ts = dbus.UInt64(int(time.monotonic() * 1000))
+        empty = dbus.Dictionary({}, signature="sv")
+        held_mods = {m for m, codes in MODS.items() if any(c in pressed for c in codes)}
+        for s in list(self.sessions.values()):
+            for sid, (spec, _) in s.shortcuts.items():
+                if not spec:
+                    continue
+                mods, keys = spec
+                if value == 1 and code in keys and sid not in s.active:
+                    own = {m for m, codes in MODS.items() if code in codes}
+                    if held_mods - own == set(mods):
+                        s.active.add(sid)
+                        self.Activated(s.path, sid, ts, empty)
+                elif value == 0 and sid in s.active:
+                    involved = set(keys) | {c for m in mods for c in MODS[m]}
+                    if code in involved:
+                        s.active.discard(sid)
+                        self.Deactivated(s.path, sid, ts, empty)
+
+# ---- evdev reader -----------------------------------------------------------
+EV_KEY = 1
+EVENT = struct.Struct("llHHi")
+
+def eviocgbit(ev, length):
+    return (2 << 30) | (length << 16) | (ord("E") << 8) | (0x20 + ev)
+
+def is_keyboard(fd):
+    buf = bytearray(96)
+    try:
+        fcntl.ioctl(fd, eviocgbit(EV_KEY, len(buf)), buf)
+    except OSError:
+        return False
+    def has(c): return bool(buf[c // 8] & (1 << (c % 8)))
+    return any(has(c) for c in range(1, 0x100))
+
+class Input:
+    def __init__(self, portal):
+        self.portal = portal
+        self.devs = {}   # path -> (fd, watch id)
+        self.pressed = set()
+        self.scan()
+        GLib.timeout_add_seconds(3, self.scan)
+
+    def scan(self):
+        for path in glob.glob("/dev/input/event*"):
+            if path in self.devs:
+                continue
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                continue
+            if not is_keyboard(fd):
+                os.close(fd); self.devs[path] = (None, None); continue
+            wid = GLib.io_add_watch(fd, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.read, path)
+            self.devs[path] = (fd, wid)
+            log("watching", path)
+        for path in [p for p in self.devs if not os.path.exists(p)]:
+            fd, _ = self.devs.pop(path)
+            if fd is not None:
+                try: os.close(fd)
+                except OSError: pass
+        return True
+
+    def read(self, fd, cond, path):
+        try:
+            data = os.read(fd, EVENT.size * 64)
+        except BlockingIOError:
+            return True
+        except OSError:
+            data = b""
+        if not data:
+            self.devs.pop(path, None)
+            try: os.close(fd)
+            except OSError: pass
+            return False
+        for i in range(0, len(data) - EVENT.size + 1, EVENT.size):
+            _, _, typ, code, value = EVENT.unpack_from(data, i)
+            if typ != EV_KEY or value == 2:
+                continue
+            if value == 1:
+                self.pressed.add(code)
+            else:
+                self.pressed.discard(code)
+            self.portal.on_key(code, value, self.pressed)
+        return True
+
+def main():
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    name = dbus.service.BusName(BUS_NAME, bus, do_not_queue=True)
+    portal = Portal(bus)
+    Input(portal)
+    log("ready:", BUS_NAME, "keys known:", len(KEYS))
+    GLib.MainLoop().run()
+
+if __name__ == "__main__":
+    main()

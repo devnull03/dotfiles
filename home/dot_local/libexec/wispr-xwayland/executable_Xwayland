@@ -1,0 +1,4 @@
+#!/bin/sh
+# Found first on PATH by wispr-xwayland.service. -shm keeps XWayland off the GPU: on the
+# NVIDIA card, transparent windows that grow (Wispr Flow's pill) come out solid black.
+exec /usr/bin/Xwayland "$@" -shm

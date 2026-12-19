@@ -1,0 +1,7 @@
+#!/bin/sh
+# Start Wispr Flow on its own software-rendered XWayland (see wispr-xwayland.service).
+# Falls back to the normal display if that can't start.
+if systemctl --user start wispr-xwayland.service; then
+    export DISPLAY=:12
+fi
+exec "$HOME/.local/share/wispr-flow/WisprFlow.AppImage" "$@"
