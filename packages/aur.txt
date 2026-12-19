@@ -13,3 +13,5 @@ mactahoe-icon-theme
 zoom
 # Zen and Zed use upstream user installs; see scripts/install-upstream-apps.sh.
 openlogi-bin
+# Spotify fullscreen view; after a Spotify update rerun: spicetify backup apply
+spicetify-cli
