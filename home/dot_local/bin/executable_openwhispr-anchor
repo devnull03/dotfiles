@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Keep OpenWhispr's dictation overlay at the bottom centre, growing upward.
+
+niri keeps a floating window's top-left corner fixed when it resizes and ignores
+the position the app asks for, so the overlay would run off the screen. Re-anchor
+it whenever it opens, changes size or changes workspace. Dragging it is left alone
+until the next resize.
+"""
+import json, subprocess, time
+
+APP_ID, TITLE = "open-whispr", "Voice Recorder"
+MARGIN = 8       # gap below the window
+# Centre the window exactly: the app docks its button to whichever side of the
+# window is nearer the screen edge, so any sideways shift pushes it further out.
+# Its own "center" start position setting centres the button inside the window.
+
+
+def niri(*args):
+    return json.loads(subprocess.check_output(["niri", "msg", "--json", *args]))
+
+
+def anchor(win):
+    pos = win["layout"].get("tile_pos_in_workspace_view")
+    ws = next((w for w in niri("workspaces") if w["id"] == win["workspace_id"]), None)
+    if not pos or not ws or not ws["output"]:
+        return False
+    out = niri("outputs")[ws["output"]]["logical"]
+    w, h = win["layout"]["tile_size"]
+    x = (out["width"] - w) / 2
+    y = max(0, out["height"] - h - MARGIN)
+    dx, dy = round(x - pos[0]), round(y - pos[1])
+    if dx or dy:
+        subprocess.run(["niri", "msg", "action", "move-floating-window", "--id", str(win["id"]),
+                        f"--x={dx:+d}", f"--y={dy:+d}"], check=True)
+    print(f"{w:.0f}x{h:.0f}: moved {dx:+d},{dy:+d}", flush=True)
+    return True
+
+
+def main():
+    while True:
+        proc = subprocess.Popen(["niri", "msg", "--json", "event-stream"],
+                                stdout=subprocess.PIPE, text=True)
+        done = {}  # window id -> (size, workspace) already anchored
+        for line in proc.stdout:
+            kind, data = next(iter(json.loads(line).items()))
+            if kind not in ("WindowsChanged", "WindowOpenedOrChanged", "WindowLayoutsChanged"):
+                continue
+            if kind == "WindowLayoutsChanged" and not any(c[0] in done for c in data["changes"]):
+                continue
+            if kind == "WindowOpenedOrChanged" and data["window"]["app_id"] != APP_ID:
+                continue
+            try:
+                for win in niri("windows"):
+                    if win["app_id"] != APP_ID or win["title"] != TITLE or not win["is_floating"]:
+                        continue
+                    key = (tuple(win["layout"]["tile_size"]), win["workspace_id"])
+                    if done.get(win["id"]) != key:
+                        done[win["id"]] = key if anchor(win) else None
+            except Exception as e:
+                print("anchor failed:", e, flush=True)
+        proc.wait()
+        time.sleep(2)
+
+
+if __name__ == "__main__":
+    main()

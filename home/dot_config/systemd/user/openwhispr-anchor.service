@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the OpenWhispr overlay anchored to the bottom centre
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/openwhispr-anchor
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

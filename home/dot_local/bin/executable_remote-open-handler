@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Open a URL sent from an SSH host (see remote-open.socket). One URL on stdin."""
+import subprocess
+import sys
+from urllib.parse import parse_qs, urlsplit
+
+HOST = "dodo"
+LOOPBACK = {"localhost", "127.0.0.1", "::1"}
+
+
+def loopback_port(url):
+    try:
+        u = urlsplit(url)
+        if u.scheme == "http" and u.hostname in LOOPBACK:
+            port = u.port or 80
+            return port if port >= 1024 else None
+    except ValueError:
+        pass
+    return None
+
+
+def main():
+    url = sys.stdin.buffer.readline(16384).decode("ascii", "replace").strip()
+    try:
+        parts = urlsplit(url)
+        valid = parts.scheme in ("http", "https") and parts.hostname
+    except ValueError:
+        valid = False
+    if not valid or any(not 32 < ord(c) < 127 for c in url):
+        print("rejected", flush=True)
+        return
+    print("ok", flush=True)
+
+    # Dev servers and OAuth callbacks listen on the remote's localhost, so
+    # forward that port here over the shared SSH connection.
+    port = loopback_port(url)
+    callback = None
+    if port is None:
+        redirect = parse_qs(parts.query).get("redirect_uri", [""])[0]
+        port = callback = loopback_port(redirect)
+    if port:
+        spec = f"{port}:localhost:{port}"
+        ssh = ["ssh", "-o", "BatchMode=yes"]
+        done = subprocess.run([*ssh, "-O", "forward", "-L", spec, HOST],
+                              stdin=subprocess.DEVNULL, stdout=sys.stderr, timeout=10)
+        if callback and done.returncode == 0:
+            # Login callbacks are one-shot: free the port again afterwards.
+            subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--on-active=10m",
+                            *ssh, "-O", "cancel", "-L", spec, HOST],
+                           stdin=subprocess.DEVNULL, stdout=sys.stderr)
+
+    subprocess.Popen(["xdg-open", url], stdin=subprocess.DEVNULL,
+                     stdout=sys.stderr, start_new_session=True)
+
+
+main()

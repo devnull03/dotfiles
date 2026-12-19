@@ -1,0 +1,11 @@
+[Unit]
+Description=Open a URL sent from an SSH host
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=%h/.local/bin/remote-open-handler
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# Keep the browser alive if this launched it.
+KillMode=process

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Opens spotify_player in its own big Ghostty window (niri makes it fullscreen).
+exec ghostty --class=dev.dvnl.nowplaying --title="Now Playing" \
+  --font-size=14 --window-padding-x=48 --window-padding-y=32 \
+  --background-opacity=0.85 -e spotify_player "$@"

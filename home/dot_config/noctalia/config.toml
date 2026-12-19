@@ -33,7 +33,7 @@ widget_spacing = 12
 font_weight = 500
 start = ["launcher", "workspaces", "active_window"]
 center = []
-end = ["tray", "tailscale", "brightness", "volume", "bluetooth", "network", "battery", "session", "clock"]
+end = ["media", "tray", "tailscale", "brightness", "volume", "bluetooth", "network", "battery", "session", "clock"]
 
 [widget.launcher]
 # Tabler (the bar icon font) has no Arch logo, so use the image, tinted to the theme.

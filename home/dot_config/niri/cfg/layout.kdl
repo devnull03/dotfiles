@@ -10,5 +10,9 @@
             proportion 0.66667
         }
 
+        // Half of niri's default 4px (colors come from noctalia.kdl).
+        focus-ring { width 2; }
+        border { width 2; }
+
         struts {}
     }

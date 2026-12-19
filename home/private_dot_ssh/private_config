@@ -1,0 +1,9 @@
+# Links opened on dodo come back through port 22260 to remote-open.socket here.
+Host dodo
+    User devnull
+    RemoteForward 127.0.0.1:22260 ${XDG_RUNTIME_DIR}/remote-open.sock
+    ControlMaster auto
+    ControlPath ${XDG_RUNTIME_DIR}/ssh-%C
+    ControlPersist 10m
+    ServerAliveInterval 15
+    ServerAliveCountMax 4

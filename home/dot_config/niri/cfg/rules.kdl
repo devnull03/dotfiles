@@ -16,12 +16,62 @@
         }
     }
 
+    // OpenWhispr's floating mic button: a mostly transparent window, so blur,
+    // borders and shadow would draw a visible box around it.
+    window-rule {
+        match app-id="^open-whispr$" title="^Voice Recorder$"
+        // Opening position only. ~/.local/bin/openwhispr-anchor (user service)
+        // keeps the bottom edge in place so the window grows upward.
+        default-floating-position x=0 y=8 relative-to="bottom"
+        // Keep focus in the app being dictated into, or the text can't paste there.
+        open-focused false
+        background-effect {
+          blur false
+          xray false
+        }
+        focus-ring { off; }
+        border { off; }
+        shadow { off; }
+    }
+
+    // Wispr Flow's status pill (XWayland, transparent). Its installer's rule
+    // (niri/wispr-flow.kdl) turns blur off but leaves the global xray on, which
+    // paints the wallpaper into the transparent area; the corner clip draws a box.
+    window-rule {
+        match app-id="^wispr-flow$" title="^(Status|Flow Status Indicator)$"
+        geometry-corner-radius 0
+        clip-to-geometry false
+        background-effect {
+          blur false
+          xray false
+        }
+    }
+
+    // spotify_player "Now Playing" window (~/.local/bin/now-playing)
+    window-rule {
+        match app-id="dev.dvnl.nowplaying"
+        open-fullscreen true
+    }
+
     // Floating Noctalia settings window.
     window-rule {
         match app-id="dev.noctalia.Noctalia"
         open-floating true
         default-column-width { fixed 1080; }
         default-window-height { fixed 920; }
+    }
+
+    // Zen "Little Zen" glance windows (the search popup and the page it opens).
+    // Rules like open-floating/default size only apply when the window opens,
+    // so this keys off the title Zen gives it at creation.
+    window-rule {
+        match app-id="^zen$" title="Little Zen"
+        open-floating true
+        // Empty = let Zen pick its own size. Zen grows the strip to show
+        // suggestions and resizes itself once a page loads; a niri-chosen
+        // size blocks both.
+        default-column-width {}
+        default-window-height {}
     }
 
     // if you use steam you will probably like these

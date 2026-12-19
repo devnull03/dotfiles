@@ -1,5 +1,8 @@
 schema_version = 11
 
+[devices."serial:2537apwqkw18"]
+dpi = 1350
+
 [devices."serial:2537apwqkw18".identity]
 display_name = "MX Master 4"
 codename = "MX Master 4"
@@ -103,10 +106,12 @@ sidetone = false
 
 [devices."serial:2537apwqkw18".bindings]
 GestureButton = "Screenshot"
-HapticPanel = { Up = { CustomShortcut = "Super+PageUp" }, Down = { CustomShortcut = "Super+PageDown" }, Left = { CustomShortcut = "Super+H" }, Right = { CustomShortcut = "Super+L" }, Click = { CustomShortcut = "Super+O" } }
 
 
 [keyboard]
+
+[devices."serial:2537apwqkw18".bindings.HapticPanel.Up]
+CustomShortcut = "Super+PageUp"
 
 [devices."serial:2537apwqkw18".disabled_gestures.GestureButton]
 Up = "MissionControl"
@@ -114,3 +119,15 @@ Down = "ShowDesktop"
 Left = "PrevTab"
 Right = "NextTab"
 Click = "AppExpose"
+
+[devices."serial:2537apwqkw18".bindings.HapticPanel.Down]
+CustomShortcut = "Super+PageDown"
+
+[devices."serial:2537apwqkw18".bindings.HapticPanel.Left]
+CustomShortcut = "Super+H"
+
+[devices."serial:2537apwqkw18".bindings.HapticPanel.Right]
+CustomShortcut = "Super+L"
+
+[devices."serial:2537apwqkw18".bindings.HapticPanel.Click]
+CustomShortcut = "Super+O"

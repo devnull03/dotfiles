@@ -1,0 +1,10 @@
+[Unit]
+Description=Open URLs sent from SSH hosts
+
+[Socket]
+ListenStream=%t/remote-open.sock
+SocketMode=0600
+Accept=yes
+
+[Install]
+WantedBy=sockets.target
