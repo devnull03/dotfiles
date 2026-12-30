@@ -99,9 +99,10 @@ Install the AUR packages with `--aur` to get Luciole. Set it as the folder handl
 
 ### Wispr Flow on niri
 
-Wispr Flow is installed from its own AppImage (`~/.local/share/wispr-flow`). Two workarounds are tracked here:
+Wispr Flow is installed from its own AppImage (`~/.local/share/wispr-flow`). Three workarounds are tracked here:
 
 - `wispr-xwayland.service` runs a separate XWayland on display :12 that doesn't use the GPU. On the NVIDIA card, Wispr's transparent status pill otherwise turns into a solid black box when it grows. The app entry goes through `~/.local/bin/wispr-flow-launch`, and the login start gets a systemd drop-in. A Wispr update may rewrite the app entry; `chezmoi apply` restores it.
-- `evdev-shortcuts-portal` provides the GlobalShortcuts portal, which niri lacks. It reads `/dev/input`, so the user must be in the `input` group.
+- `evdev-shortcuts-portal` provides the GlobalShortcuts portal, which niri lacks. It reads `/dev/input`, so the user must be in the `input` group. Wispr stopped using it on niri after its December 2026 update.
+- `wispr-ptt.service` makes holding Right Alt dictate, through Wispr's D-Bus `Start`/`Stop` calls. It also needs the `input` group. Enable it once with `systemctl --user enable --now wispr-ptt.service`; to use another key, change `PTT_KEY` in `~/.local/bin/wispr-ptt`.
 
 Spotify runs as a Wayland app (`~/.config/spotify-launcher.conf`) because Wispr can't reliably paste into apps on the other XWayland.

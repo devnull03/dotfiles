@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Hold-to-talk for Wispr Flow on niri: hold Right Alt to dictate.
+
+Wispr (since the Dec 2026 update) refuses to use any GlobalShortcuts portal on
+niri, so its own shortcuts are dead. This reads keyboards from /dev/input (user
+must be in the 'input' group) and calls Wispr's D-Bus Start/Stop instead.
+It doesn't grab the key: focused apps still see Right Alt.
+"""
+import fcntl, glob, os, struct
+import dbus
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+PTT_KEY = 100  # KEY_RIGHTALT in linux/input-event-codes.h
+
+EV_KEY = 1
+EVENT = struct.Struct("llHHi")
+EVIOCGBIT_KEY = (2 << 30) | (96 << 16) | (ord("E") << 8) | (0x20 + EV_KEY)
+
+def log(*a):
+    print(*a, flush=True)
+
+def has_ptt_key(fd):
+    buf = bytearray(96)
+    try:
+        fcntl.ioctl(fd, EVIOCGBIT_KEY, buf)
+    except OSError:
+        return False
+    return bool(buf[PTT_KEY // 8] & (1 << (PTT_KEY % 8)))
+
+class PushToTalk:
+    def __init__(self, bus):
+        self.bus = bus
+        self.devs = {}     # path -> fd, or None for devices without the key
+        self.held = set()  # paths of keyboards holding the key
+        self.scan()
+        GLib.timeout_add_seconds(3, self.scan)
+
+    def call(self, method):
+        self.bus.call_async("ai.wispr.Flow", "/ai/wispr/Flow", "ai.wispr.Flow.Dictation",
+                            method, "", (), lambda *a: None,
+                            lambda e: log(method, "failed:", e), timeout=5)
+
+    def set_held(self, path, down):
+        was = bool(self.held)
+        (self.held.add if down else self.held.discard)(path)
+        if bool(self.held) != was:
+            self.call("Start" if down else "Stop")
+
+    def scan(self):
+        for path in [p for p, fd in self.devs.items() if fd is None and not os.path.exists(p)]:
+            del self.devs[path]
+        for path in glob.glob("/dev/input/event*"):
+            if path in self.devs:
+                continue
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                continue  # permissions may not be set yet; retried on the next scan
+            if not has_ptt_key(fd):
+                os.close(fd)
+                self.devs[path] = None
+                continue
+            self.devs[path] = fd
+            GLib.io_add_watch(fd, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.read, path)
+            log("watching", path)
+        return True
+
+    def read(self, fd, cond, path):
+        try:
+            data = os.read(fd, EVENT.size * 64)
+        except BlockingIOError:
+            return True
+        except OSError:
+            data = b""
+        if not data:  # unplugged
+            os.close(fd)
+            self.devs.pop(path, None)
+            self.set_held(path, False)
+            return False
+        for _, _, typ, code, value in EVENT.iter_unpack(data):
+            if typ == EV_KEY and code == PTT_KEY and value != 2:
+                self.set_held(path, value == 1)
+        return True
+
+if __name__ == "__main__":
+    DBusGMainLoop(set_as_default=True)
+    ptt = PushToTalk(dbus.SessionBus())
+    GLib.MainLoop().run()

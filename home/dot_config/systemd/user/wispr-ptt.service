@@ -1,0 +1,13 @@
+[Unit]
+Description=Hold Right Alt to dictate with Wispr Flow
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/wispr-ptt
+Restart=on-failure
+RestartSec=2
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target
