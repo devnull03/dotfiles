@@ -3,10 +3,14 @@
 
 Plays only when: on AC power AND at least one output's active workspace has no
 windows. Otherwise pauses via mpvpaper's mpv IPC socket (started by noctalia).
+
+The HOLD file forces a pause until it is removed (toggled from Vicinae by
+noc-wallpaper-pause.sh, which sends SIGUSR1 to apply it right away).
 """
-import glob, json, os, select, socket, subprocess, time
+import glob, json, os, select, signal, socket, subprocess, time
 
 SOCK_GLOB = os.path.expanduser("~/.local/state/noctalia/mpvpaper/ipc-*.sock")
+HOLD = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "wallpaper-paused")
 AC = "/sys/class/power_supply/AC0/online"
 POLL = 15  # seconds; re-check battery / new sockets even with no niri events
 
@@ -42,19 +46,27 @@ def set_pause(paused):
 
 def update():
     try:
-        set_pause(not (on_ac() and wallpaper_visible()))
+        set_pause(os.path.exists(HOLD) or not (on_ac() and wallpaper_visible()))
     except Exception as e:
         print("update failed:", e, flush=True)
 
 
 def main():
+    # SIGUSR1 only wakes the select below, so updates never overlap (an
+    # interrupted one could finish late and undo the hold).
+    wake_r, wake_w = os.pipe()
+    os.set_blocking(wake_w, False)
+    signal.set_wakeup_fd(wake_w)
+    signal.signal(signal.SIGUSR1, lambda *_: None)
     while True:
         proc = subprocess.Popen(["niri", "msg", "--json", "event-stream"],
                                 stdout=subprocess.PIPE, text=True)
         update()
         while proc.poll() is None:
-            r, _, _ = select.select([proc.stdout], [], [], POLL)
-            if r and not proc.stdout.readline():
+            r, _, _ = select.select([proc.stdout, wake_r], [], [], POLL)
+            if wake_r in r:
+                os.read(wake_r, 64)
+            if proc.stdout in r and not proc.stdout.readline():
                 break
             update()
         proc.kill()
