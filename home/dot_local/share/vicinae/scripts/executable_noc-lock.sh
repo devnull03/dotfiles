@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg session lock
+"$HOME/.local/bin/shell-msg" session lock

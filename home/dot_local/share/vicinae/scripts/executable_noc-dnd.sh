@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-swaync-client -d -sw >/dev/null && echo "Do Not Disturb: $(swaync-client -D -sw)"
+"$HOME/.local/bin/shell-msg" dnd

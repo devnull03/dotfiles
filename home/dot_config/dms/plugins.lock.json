@@ -1,0 +1,19 @@
+{
+  "lockfileVersion": 1,
+  "plugins": {
+    "appleBattery": {
+      "repo": "https://github.com/DrVivekLinux/dms-apple-widgets",
+      "path": "appleBattery",
+      "commit": "054a9a7945e3dc3885d0e69c8b851596183629ae"
+    },
+    "appleCalendar": {
+      "repo": "https://github.com/DrVivekLinux/dms-apple-widgets",
+      "path": "appleCalendar",
+      "commit": "054a9a7945e3dc3885d0e69c8b851596183629ae"
+    },
+    "dankscale": {
+      "repo": "https://github.com/dwright134/dms-dankscale",
+      "commit": "d3f09cd4088809a9f28b016742befea2c1e1a8cc"
+    }
+  }
+}

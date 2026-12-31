@@ -1,0 +1,20 @@
+# Used by Dux. Writes the same theme files Noctalia writes, so no app config changes.
+[config]
+
+[templates.niri]
+input_path = '/home/dvnl/.config/matugen/templates/niri.kdl'
+output_path = '/home/dvnl/.config/niri/noctalia.kdl'
+
+[templates.btop]
+input_path = '/home/dvnl/.config/matugen/templates/btop.theme'
+output_path = '/home/dvnl/.config/btop/themes/noctalia.theme'
+post_hook = 'pkill -SIGUSR2 -x btop || true'
+
+[templates.luciole]
+input_path = '/home/dvnl/.config/matugen/templates/luciole.toml'
+output_path = '/home/dvnl/.config/luciole/colors.toml'
+
+[templates.ghostty]
+input_path = '/home/dvnl/.config/matugen/templates/ghostty'
+output_path = '/home/dvnl/.config/ghostty/themes/noctalia'
+post_hook = 'bash /home/dvnl/.config/matugen/templates/ghostty-reload.sh || true'

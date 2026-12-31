@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg bar-toggle
+"$HOME/.local/bin/shell-msg" bar-toggle

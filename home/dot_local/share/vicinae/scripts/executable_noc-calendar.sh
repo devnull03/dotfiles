@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg panel-toggle control-center calendar
+"$HOME/.local/bin/shell-msg" panel-toggle control-center calendar

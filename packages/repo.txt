@@ -20,6 +20,9 @@ fzf
 fastfetch
 ghostty
 ttf-jetbrains-mono-nerd
+# Desktop shell started by shell-switch at login (Noctalia is the fallback), and its theming.
+dux-shell
+matugen
 # Niri-compatible desktop utilities; retain the installer's Niri shell.
 fuzzel
 cliphist

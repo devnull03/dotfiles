@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg panel-toggle wallpaper
+"$HOME/.local/bin/shell-msg" panel-toggle wallpaper

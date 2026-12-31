@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Send a Noctalia-style command to whichever shell is running (used by the Vicinae scripts).
+if pgrep -x noctalia >/dev/null; then
+    case "$*" in
+        notifications) exec swaync-client -t -sw ;;
+        dnd) swaync-client -d -sw >/dev/null && echo "Do Not Disturb: $(swaync-client -D -sw)"; exit ;;
+        *) exec noctalia msg "$@" ;;
+    esac
+fi
+d() { dms ipc call "$@"; }
+settings() { d settings focusOrToggleWith "$1"; }
+case "$*" in
+    notifications)                          d notifications toggle ;;
+    dnd)                                    d notifications toggleDoNotDisturb >/dev/null; echo "Do Not Disturb: $(d notifications getDoNotDisturb)" ;;
+    "panel-toggle control-center audio")     settings audio ;;
+    "panel-toggle control-center bluetooth"|"panel-toggle control-center home") d control-center toggle ;;
+    "panel-toggle control-center network")   settings network_wifi ;;
+    "panel-toggle control-center power")     settings battery ;;
+    "panel-toggle control-center calendar")  d dash toggle overview ;;
+    "panel-toggle control-center media")     d dash toggle media ;;
+    "panel-toggle control-center system")    d processlist focusOrToggle ;;
+    "panel-toggle wallpaper")                d dash toggle wallpaper ;;
+    "panel-toggle session")                  d powermenu toggle ;;
+    "panel-toggle raycursive/niri-displays:panel") settings display_config ;;
+    "panel-toggle davemhammer/tailscale:manager")  d widget toggle dankscale ;;
+    "bar-toggle")                            d bar toggle index 0 ;;
+    "dock-toggle")                           d dock toggle ;;
+    "caffeine-toggle")                       d inhibit toggle ;;
+    "nightlight-toggle")                     d night toggle ;;
+    "theme-mode-toggle")                     d theme toggle ;;
+    "session lock")                          d lock lock ;;
+    "settings-toggle")                       d settings focusOrToggle ;;
+    "power-set "*)                           d powerprofile set "$2" ;;
+    *) echo "No Dux equivalent for: $*" >&2; exit 1 ;;
+esac

@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg panel-toggle session
+"$HOME/.local/bin/shell-msg" panel-toggle session

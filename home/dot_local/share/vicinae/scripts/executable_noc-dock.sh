@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg dock-toggle
+"$HOME/.local/bin/shell-msg" dock-toggle

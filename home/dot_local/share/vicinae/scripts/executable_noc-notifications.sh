@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-swaync-client -t -sw
+"$HOME/.local/bin/shell-msg" notifications

@@ -6,4 +6,4 @@
 # @vicinae.icon 🔒
 # @vicinae.keywords ["ts", "tailscale", "vpn"]
 
-noctalia msg panel-toggle davemhammer/tailscale:manager
+"$HOME/.local/bin/shell-msg" panel-toggle davemhammer/tailscale:manager

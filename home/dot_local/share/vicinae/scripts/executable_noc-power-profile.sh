@@ -7,4 +7,4 @@
 # @vicinae.keywords ["$", "noctalia"]
 # @vicinae.argument1 {"type": "text", "placeholder": "performance / balanced / power-saver"}
 
-noctalia msg power-set "$1" && echo "Power profile: $1"
+"$HOME/.local/bin/shell-msg" power-set "$1" && echo "Power profile: $1"

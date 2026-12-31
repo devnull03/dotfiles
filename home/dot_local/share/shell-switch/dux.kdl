@@ -1,0 +1,55 @@
+// Dux overrides. Included last, and only while Dux is the active shell (see ~/.local/bin/shell-switch).
+binds {
+    Mod+Shift+Return hotkey-overlay-title="Wallpapers: Dux" { spawn "dms" "ipc" "call" "dash" "toggle" "wallpaper"; }
+    Mod+S hotkey-overlay-title="Control Center: Dux" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
+    Mod+Shift+S hotkey-overlay-title="Settings: Dux" { spawn "dms" "ipc" "call" "settings" "focusOrToggle"; }
+    Mod+Shift+D hotkey-overlay-title="Displays: Dux" { spawn "dms" "ipc" "call" "settings" "focusOrToggleWith" "display_config"; }
+    Mod+N hotkey-overlay-title="Notification Center: Dux" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
+    Mod+Shift+N hotkey-overlay-title="Do Not Disturb: Dux" { spawn "dms" "ipc" "call" "notifications" "toggleDoNotDisturb"; }
+    Mod+Ctrl+Return hotkey-overlay-title="App Launcher: Dux" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    Mod+Alt+L hotkey-overlay-title="Lock Screen: Dux" { spawn "dms" "ipc" "call" "lock" "lock"; }
+    Mod+Shift+Q hotkey-overlay-title="Session Menu: Dux" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
+    XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Volume Up" { spawn "dms" "ipc" "call" "audio" "increment" "5"; }
+    XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Volume Down" { spawn "dms" "ipc" "call" "audio" "decrement" "5"; }
+    XF86AudioMute allow-when-locked=true hotkey-overlay-title="Mute" { spawn "dms" "ipc" "call" "audio" "mute"; }
+    XF86AudioMicMute allow-when-locked=true hotkey-overlay-title="Mute Mic" { spawn "dms" "ipc" "call" "mic" "mute"; }
+    XF86AudioNext allow-when-locked=true hotkey-overlay-title="Next Track" { spawn "dms" "ipc" "call" "mpris" "next"; }
+    XF86AudioPrev allow-when-locked=true hotkey-overlay-title="Previous Track" { spawn "dms" "ipc" "call" "mpris" "previous"; }
+    XF86AudioPlay allow-when-locked=true hotkey-overlay-title="Play/Pause" { spawn "dms" "ipc" "call" "mpris" "playPause"; }
+    XF86AudioPause allow-when-locked=true hotkey-overlay-title="Pause" { spawn "dms" "ipc" "call" "mpris" "pause"; }
+    XF86MonBrightnessUp allow-when-locked=true hotkey-overlay-title="Brightness Up" { spawn "dms" "ipc" "call" "brightness" "increment" "5" ""; }
+    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Brightness Down" { spawn "dms" "ipc" "call" "brightness" "decrement" "5" ""; }
+}
+
+window-rule {
+    match app-id="^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms|org\\.quickshell)$"
+    open-floating true
+}
+
+// Keep Dux's wallpaper still while workspaces move, like rules.kdl does for mpvpaper.
+// Dux leaves its wallpaper layer unnamed, so it shows up as "quickshell". Exact match only:
+// a looser one would also catch the island's full-screen dismiss layer.
+layer-rule {
+    match namespace="^quickshell$"
+    place-within-backdrop true
+}
+
+// Softer than cfg/animation.kdl (stiffness 800-1000); no bounce. Lower stiffness = slower.
+animations {
+    workspace-switch { spring damping-ratio=1.0 stiffness=500 epsilon=0.0001; }
+    horizontal-view-movement { spring damping-ratio=1.0 stiffness=450 epsilon=0.0001; }
+    window-movement { spring damping-ratio=1.0 stiffness=450 epsilon=0.0001; }
+    window-resize { spring damping-ratio=1.0 stiffness=500 epsilon=0.0001; }
+    overview-open-close { spring damping-ratio=1.0 stiffness=450 epsilon=0.0001; }
+    window-open { duration-ms 280; curve "ease-out-cubic"; }
+    window-close { duration-ms 220; curve "ease-out-cubic"; }
+}
+
+// niri leaves its 16px window gap at the screen edges too; pull left, right and bottom in to 6px (gaps between windows stay 16px), a touch more than the 4px under the pills.
+layout {
+    struts {
+        left -10;
+        right -10;
+        bottom -10;
+    }
+}

@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg panel-toggle raycursive/niri-displays:panel
+"$HOME/.local/bin/shell-msg" panel-toggle raycursive/niri-displays:panel

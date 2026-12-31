@@ -1,0 +1,17 @@
+{
+  "id": "logoWorkspaces",
+  "name": "Logo + Workspaces",
+  "description": "Arch logo (opens the launcher) and niri workspaces in one pill",
+  "version": "1.0.0",
+  "author": "local",
+  "icon": "workspaces",
+  "type": "widget",
+  "capabilities": [
+    "dankbar-widget"
+  ],
+  "component": "./LogoWorkspaces.qml",
+  "requires_dms": ">=2.2.0",
+  "permissions": [
+    "process"
+  ]
+}

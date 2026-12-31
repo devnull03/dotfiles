@@ -97,6 +97,12 @@ The Zen launcher selects the existing `Default (release)` profile. Set `ZEN_PROF
 
 Install the AUR packages with `--aur` to get Luciole. Set it as the folder handler with `xdg-mime default dev.noctalia.luciole.desktop inode/directory`. Super+E and the Noctalia dock open Luciole; Noctalia renders its palette using Luciole’s installed theme template. The repo package list includes preview and archive helpers.
 
+### Dux and Noctalia
+
+niri starts `shell-switch login`, which runs Dux and falls back to Noctalia if Dux doesn't come up. Switch by hand with `shell-switch dux` or `shell-switch noctalia`. Dux's niri overrides (key binds, animations, window gaps) are in `~/.local/share/shell-switch/dux.kdl` and only apply while Dux runs.
+
+Dux saves its settings to `~/.config/dms/settings.json`; run `chezmoi re-add` after changing them in the app. Third-party plugins aren't stored here, only listed in `~/.config/dms/plugins.lock.json`. On a new machine, install those from Dux's settings and enable `logoWorkspaces`.
+
 ### Wispr Flow on niri
 
 Wispr Flow is installed from its own AppImage (`~/.local/share/wispr-flow`). Three workarounds are tracked here:

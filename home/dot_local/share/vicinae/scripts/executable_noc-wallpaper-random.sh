@@ -6,4 +6,4 @@
 # @vicinae.icon 🌙
 # @vicinae.keywords ["$", "noctalia"]
 
-noctalia msg wallpaper-random
+"$HOME/.local/bin/shell-msg" wallpaper-random
